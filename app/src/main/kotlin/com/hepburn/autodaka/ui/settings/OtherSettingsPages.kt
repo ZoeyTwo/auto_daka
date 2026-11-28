@@ -261,7 +261,7 @@ internal fun TestPage(onBack: () -> Unit) {
 internal fun AboutPage(onBack: () -> Unit, onOpenHelp: () -> Unit) {
   SettingsPageScaffold(title = "帮助与关于", onBack = onBack) {
     SettingsCard("全勤") {
-      Text("版本 1.2.4", style = MaterialTheme.typography.bodyMedium)
+      Text("版本 1.3.0", style = MaterialTheme.typography.bodyMedium)
       Text(
         "在满足时间、位置、WiFi 条件时，自动点亮并解锁屏幕、打开 welink 的打卡入口。" +
           "只负责打开打卡页，是否打卡成功由 welink 自己判断。",

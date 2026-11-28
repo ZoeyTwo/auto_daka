@@ -174,7 +174,7 @@ private fun SettingsHub(onOpenHelp: () -> Unit, onNavigate: (String) -> Unit) {
         }
       }
       Text(
-        text = "全勤 1.2.4 · 数据仅保存在本机，不上传、不接入统计或崩溃上报。",
+        text = "全勤 1.3.0 · 数据仅保存在本机，不上传、不接入统计或崩溃上报。",
         modifier = Modifier.padding(start = 6.dp),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
