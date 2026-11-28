@@ -117,7 +117,7 @@ private val hubGroups = listOf(
     title = "其他",
     items = listOf(
       HubItem(Page.TEST, "测试", "完整走一次点亮 → 解锁 → 打卡", Icons.Filled.PlayCircle),
-      HubItem(Page.ABOUT, "帮助与关于", "使用说明、版本与隐私", Icons.Filled.Info),
+      HubItem(Page.ABOUT, "关于", "版本、更新与 GitHub", Icons.Filled.Info),
     ),
   ),
 )

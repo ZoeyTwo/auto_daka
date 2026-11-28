@@ -1,29 +1,64 @@
 package com.hepburn.autodaka.ui.settings
 
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.hepburn.autodaka.R
 import com.hepburn.autodaka.config.AppSettings
 import com.hepburn.autodaka.security.PinStore
 import com.hepburn.autodaka.service.AutodakaForegroundService
+import com.hepburn.autodaka.ui.theme.GlassCard
 
 /** 锁屏 PIN：只在本机 Keystore 加密保存，不写日志。 */
 @Composable
@@ -256,21 +291,173 @@ internal fun TestPage(onBack: () -> Unit) {
   }
 }
 
-/** 帮助与关于：版本、隐私、使用说明入口。 */
+private const val REPO_URL = "https://github.com/ZoeyTwo/auto_daka"
+private const val RELEASES_URL = "$REPO_URL/releases"
+private const val ISSUES_URL = "$REPO_URL/issues/new"
+private const val ICON_LICENSE_URL = "$REPO_URL/blob/main/docs/ICON_LICENSE.md"
+
+private fun openUrl(context: Context, url: String) {
+  runCatching {
+    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+  }.onFailure {
+    Toast.makeText(context, "没有可用的浏览器", Toast.LENGTH_SHORT).show()
+  }
+}
+
+private fun shareApp(context: Context) {
+  val send = Intent(Intent.ACTION_SEND).apply {
+    type = "text/plain"
+    putExtra(Intent.EXTRA_SUBJECT, "全勤 · 自动打卡助手")
+    putExtra(
+      Intent.EXTRA_TEXT,
+      "全勤：在满足 WiFi / 围栏 / 固定时间条件时，自动打开 welink 的打卡入口。\n$REPO_URL",
+    )
+  }
+  runCatching {
+    context.startActivity(Intent.createChooser(send, "分享全勤"))
+  }.onFailure {
+    Toast.makeText(context, "没有可用的分享应用", Toast.LENGTH_SHORT).show()
+  }
+}
+
+private val changelog = listOf(
+  "触发日志更完整：条件名称、定位精度、防抖已等待秒数、冷却 / 去重剩余时间",
+  "标题蒙层按真实滚动距离渐变，内容轻微移动时不再整条发白",
+  "修正权限页与围栏卡片的间距与分隔线",
+)
+
+/** 关于：版本、更新内容、GitHub、分享与开源许可。 */
 @Composable
 internal fun AboutPage(onBack: () -> Unit, onOpenHelp: () -> Unit) {
-  SettingsPageScaffold(title = "帮助与关于", onBack = onBack) {
-    SettingsCard("全勤") {
-      Text("版本 1.3.0", style = MaterialTheme.typography.bodyMedium)
-      Text(
-        "在满足时间、位置、WiFi 条件时，自动点亮并解锁屏幕、打开 welink 的打卡入口。" +
-          "只负责打开打卡页，是否打卡成功由 welink 自己判断。",
-        style = MaterialTheme.typography.bodySmall,
-      )
-      Button(onClick = onOpenHelp, modifier = Modifier.fillMaxWidth()) {
-        Text("打开使用说明")
+  val context = LocalContext.current
+  val version = remember(context) {
+    runCatching {
+      val info = context.packageManager.getPackageInfo(context.packageName, 0)
+      "版本 ${info.versionName} · Build ${info.longVersionCode}"
+    }.getOrDefault("版本 1.3.0")
+  }
+
+  SettingsPageScaffold(title = "关于", onBack = onBack) {
+    GlassCard(Modifier.fillMaxWidth()) {
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+      ) {
+        Box(
+          modifier = Modifier
+            .size(72.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFFF7F4ED), Color(0xFFECE6DA)))),
+        ) {
+          Image(
+            painter = painterResource(R.drawable.ic_launcher_foreground),
+            contentDescription = "全勤图标",
+            modifier = Modifier.fillMaxSize(),
+          )
+        }
+        Spacer(Modifier.height(12.dp))
+        Text("全勤", style = MaterialTheme.typography.headlineSmall)
+        Text(
+          "AutoDaka · 自动打卡助手",
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+          version,
+          style = MaterialTheme.typography.labelLarge,
+          color = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+          "在满足 WiFi、围栏或固定时间条件时，自动点亮并解锁屏幕，打开 welink 的打卡入口。",
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(16.dp))
+        Button(
+          onClick = { openUrl(context, REPO_URL) },
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Icon(Icons.Filled.Star, contentDescription = null, modifier = Modifier.size(18.dp))
+          Spacer(Modifier.width(8.dp))
+          Text("去 GitHub 点个 Star")
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+          OutlinedButton(
+            onClick = { openUrl(context, RELEASES_URL) },
+            modifier = Modifier.weight(1f),
+          ) { Text("检查更新") }
+          OutlinedButton(
+            onClick = onOpenHelp,
+            modifier = Modifier.weight(1f),
+          ) { Text("使用说明") }
+        }
       }
     }
+
+    SettingsCard("更新内容") {
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+          "v1.3.0",
+          style = MaterialTheme.typography.labelLarge,
+          color = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.weight(1f))
+        Text(
+          "2026-11-28",
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+      changelog.forEach { line ->
+        Text("• $line", style = MaterialTheme.typography.bodySmall)
+      }
+      TextButton(
+        onClick = { openUrl(context, RELEASES_URL) },
+        contentPadding = PaddingValues(0.dp),
+      ) {
+        Text("查看全部版本")
+        Spacer(Modifier.width(4.dp))
+        Icon(
+          Icons.Filled.OpenInNew,
+          contentDescription = null,
+          modifier = Modifier.size(14.dp),
+        )
+      }
+    }
+
+    SettingsCard("链接") {
+      AboutLink(
+        icon = Icons.Filled.Code,
+        title = "GitHub 仓库",
+        subtitle = "ZoeyTwo/auto_daka",
+        onClick = { openUrl(context, REPO_URL) },
+      )
+      AboutLink(
+        icon = Icons.Filled.BugReport,
+        title = "问题反馈",
+        subtitle = "在 GitHub 提交 Issue",
+        onClick = { openUrl(context, ISSUES_URL) },
+      )
+      AboutLink(
+        icon = Icons.Filled.Share,
+        title = "分享给朋友",
+        subtitle = "把全勤推荐给需要的人",
+        onClick = { shareApp(context) },
+      )
+      AboutLink(
+        icon = Icons.Filled.Description,
+        title = "开源许可",
+        subtitle = "MIT · 图标与第三方许可",
+        onClick = { openUrl(context, ICON_LICENSE_URL) },
+      )
+    }
+
     SettingsCard("隐私") {
       Text(
         "所有数据只保存在本机：不上传，不接入统计或崩溃上报。\n" +
@@ -278,5 +465,60 @@ internal fun AboutPage(onBack: () -> Unit, onOpenHelp: () -> Unit) {
         style = MaterialTheme.typography.bodySmall,
       )
     }
+
+    Text(
+      "© 2026 ZoeyTwo · 数据仅保存在本机",
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      textAlign = TextAlign.Center,
+      modifier = Modifier.fillMaxWidth(),
+    )
+  }
+}
+
+@Composable
+private fun AboutLink(
+  icon: ImageVector,
+  title: String,
+  subtitle: String,
+  onClick: () -> Unit,
+) {
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .clip(RoundedCornerShape(12.dp))
+      .clickable(onClick = onClick)
+      .padding(vertical = 6.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Box(
+      modifier = Modifier
+        .size(36.dp)
+        .clip(RoundedCornerShape(10.dp))
+        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)),
+      contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+        icon,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.size(20.dp),
+      )
+    }
+    Spacer(Modifier.width(12.dp))
+    Column(Modifier.weight(1f)) {
+      Text(title, style = MaterialTheme.typography.bodyLarge)
+      Text(
+        subtitle,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
+    Icon(
+      Icons.Filled.ChevronRight,
+      contentDescription = null,
+      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.size(18.dp),
+    )
   }
 }
