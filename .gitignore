@@ -1,0 +1,32 @@
+*.iml
+.gradle/
+.kotlin/
+.idea/
+/local.properties
+local.properties
+/build/
+/app/build/
+/probe/build/
+/captures/
+.DS_Store
+
+# 本地实验工程、构建产物与备份，不入库
+/probe/
+/backups/
+/.scratch/
+__pycache__/
+
+# APK / 打包产物
+*.apk
+*.aab
+
+# 临时截图
+q0_small.png
+
+.externalNativeBuild
+.cxx
+
+# Release keystore 不入库
+keystore/
+*.jks
+*.keystore

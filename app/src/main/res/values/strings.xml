@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">全勤</string>
+    <string name="accessibility_service_label">全勤（辅助功能）</string>
+    <string name="accessibility_description">在需要时读取锁屏数字键盘并完成解锁，随后打开目标页面。不收集屏幕内容，不上传数据。</string>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  方案 B「细线墨勾」前景：细墨线勾 + 右上朱砂点（自绘）
+  自适应图标 108dp 画布中真正可见的是中央 72dp（四周各 18dp 留给视差/裁切），
+  因此设计稿坐标按 v -> 18 + v * 72 映射，保证与设计预览一致、朱砂点位于勾的右上方。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M36.36,57.24 L49.32,69.48 L72.58,42.0"
+        android:strokeColor="#17151C"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="4.4" />
+    <path
+        android:fillColor="#E54B3C"
+        android:pathData="M77.4,37.08 m-2.112,0 a2.112,2.112 0 1,0 4.224,0 a2.112,2.112 0 1,0 -4.224,0" />
+</vector>
