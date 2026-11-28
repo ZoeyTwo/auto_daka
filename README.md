@@ -12,8 +12,8 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.3-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/TYZQ/auto_daka?label=release)](https://github.com/TYZQ/auto_daka/releases)
-[![GitHub stars](https://img.shields.io/github/stars/TYZQ/auto_daka?style=social)](https://github.com/TYZQ/auto_daka/stargazers)
+[![Release](https://img.shields.io/github/v/release/ZoeyTwo/auto_daka?label=release)](https://github.com/ZoeyTwo/auto_daka/releases)
+[![GitHub stars](https://img.shields.io/github/stars/ZoeyTwo/auto_daka?style=social)](https://github.com/ZoeyTwo/auto_daka/stargazers)
 
 </div>
 
@@ -100,7 +100,7 @@ flowchart LR
 
 ## 下载
 
-预编译 APK 见 [Releases](https://github.com/TYZQ/auto_daka/releases)。
+预编译 APK 见 [Releases](https://github.com/ZoeyTwo/auto_daka/releases)。
 
 > 发布包**未内置高德 Key**（保护个人配额）：地图、围栏与依赖定位的固定时间打卡不可用；WiFi 触发、自动解锁与触发日志可以体验。完整功能请按下文自行构建。
 
@@ -180,12 +180,12 @@ docs/
 
 ## Star History
 
-<a href="https://star-history.com/#TYZQ/auto_daka&Date">
-  <img src="https://api.star-history.com/svg?repos=TYZQ/auto_daka&type=Date" alt="Star History Chart" width="640" />
+<a href="https://star-history.com/#ZoeyTwo/auto_daka&Date">
+  <img src="https://api.star-history.com/svg?repos=ZoeyTwo/auto_daka&type=Date" alt="Star History Chart" width="640" />
 </a>
 
 ## License
 
-[MIT](LICENSE) © 2026 TYZQ
+[MIT](LICENSE) © 2026 ZoeyTwo
 
 图标素材与第三方许可见 [docs/ICON_LICENSE.md](docs/ICON_LICENSE.md)。地图与定位由[高德开放平台](https://lbs.amap.com/)提供。
