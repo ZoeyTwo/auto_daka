@@ -1,0 +1,307 @@
+package com.hepburn.autodaka.ui.permissions
+
+import android.Manifest
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import com.hepburn.autodaka.permissions.PermState
+import com.hepburn.autodaka.permissions.PermissionChecker
+import com.hepburn.autodaka.permissions.PermissionItem
+import com.hepburn.autodaka.ui.theme.GlassCard
+import com.hepburn.autodaka.ui.theme.ImmersiveHeader
+import com.hepburn.autodaka.ui.theme.ImmersivePage
+import com.hepburn.autodaka.ui.theme.headerProgressForList
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PermissionScreen() {
+  val context = LocalContext.current
+  val prefs = remember { context.getSharedPreferences("manual_perms", Context.MODE_PRIVATE) }
+  var manualPopup by remember { mutableStateOf(prefs.getBoolean("bg_popup", false)) }
+  var manualAutostart by remember { mutableStateOf(prefs.getBoolean("autostart", false)) }
+  var refresh by remember { mutableIntStateOf(0) }
+
+  val lifecycleOwner = LocalLifecycleOwner.current
+  DisposableEffect(lifecycleOwner) {
+    val observer = LifecycleEventObserver { _, event ->
+      if (event == Lifecycle.Event.ON_RESUME) refresh++
+    }
+    lifecycleOwner.lifecycle.addObserver(observer)
+    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+  }
+
+  val launcher = rememberLauncherForActivityResult(
+    ActivityResultContracts.RequestMultiplePermissions()
+  ) { refresh++ }
+
+  @Suppress("UNUSED_EXPRESSION")
+  refresh
+
+  val items = PermissionChecker.snapshot(context, manualPopup, manualAutostart)
+  val missingCritical = items.filter { it.critical && it.state != PermState.GRANTED }
+
+  val wifiSsid = remember(refresh) {
+    runCatching {
+      @Suppress("DEPRECATION")
+      context.getSystemService(android.net.wifi.WifiManager::class.java)
+        ?.connectionInfo?.ssid?.trim('"')
+    }.getOrNull()?.takeIf { it.isNotBlank() && it != "<unknown ssid>" } ?: "未连接"
+  }
+  val fenceCount = remember(refresh) {
+    com.hepburn.autodaka.geofence.GeofenceStore(context).load().count { it.enabled }
+  }
+  val recentLogs = remember(refresh) {
+    com.hepburn.autodaka.log.TriggerLogStore(context).recent(5)
+  }
+  var testMessage by remember { mutableStateOf<String?>(null) }
+  val listState = rememberLazyListState()
+
+  ImmersivePage(
+    scrollProgress = { headerProgressForList(listState) },
+    header = {
+      ImmersiveHeader(
+        title = "状态",
+        subtitle = "后台服务、权限与最近触发",
+        actions = {
+          androidx.compose.material3.TextButton(onClick = { refresh++ }) { Text("刷新") }
+        },
+      )
+    },
+  ) { topInset ->
+    LazyColumn(
+      state = listState,
+      modifier = Modifier.fillMaxSize(),
+      contentPadding = PaddingValues(
+        start = 16.dp, top = topInset + 4.dp, end = 16.dp, bottom = 120.dp,
+      ),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      item {
+        Card(
+          modifier = Modifier.fillMaxWidth(),
+          colors = CardDefaults.cardColors(
+            containerColor = if (missingCritical.isEmpty()) {
+              MaterialTheme.colorScheme.primaryContainer
+            } else {
+              MaterialTheme.colorScheme.errorContainer
+            }
+          ),
+        ) {
+          Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+              if (missingCritical.isEmpty()) "后台服务正常" else "后台服务不可用，当前仅能提醒",
+              style = MaterialTheme.typography.titleMedium,
+            )
+            if (missingCritical.isNotEmpty()) {
+              Text("还缺少：" + missingCritical.joinToString("、") { it.title })
+            }
+          }
+        }
+      }
+
+      item {
+        GlassCard(Modifier.fillMaxWidth()) {
+          Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("当前状态", style = MaterialTheme.typography.titleMedium)
+            Text("WiFi：$wifiSsid", style = MaterialTheme.typography.bodyMedium)
+            Text("已启用围栏：$fenceCount 个", style = MaterialTheme.typography.bodyMedium)
+            Text(
+              if (com.hepburn.autodaka.security.PinStore.hasPin(context)) "锁屏 PIN：已设置"
+              else "锁屏 PIN：未设置（无法自动解锁）",
+              style = MaterialTheme.typography.bodyMedium,
+            )
+            Button(
+              onClick = {
+                androidx.core.content.ContextCompat.startForegroundService(
+                  context,
+                  Intent(context, com.hepburn.autodaka.service.AutodakaForegroundService::class.java)
+                    .setAction(com.hepburn.autodaka.service.AutodakaForegroundService.ACTION_TEST_TRIGGER)
+                )
+                val delay = com.hepburn.autodaka.config.AppSettings.testDelaySeconds(context)
+                testMessage = if (delay == 0) "已发送测试触发，请稍候查看记录"
+                else "已发送测试触发，$delay 秒后执行（延迟在设置页调整）"
+              },
+              modifier = Modifier.fillMaxWidth(),
+            ) { Text("测试一次") }
+            testMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+          }
+        }
+      }
+
+      item {
+        GlassCard(Modifier.fillMaxWidth()) {
+          Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("最近触发", style = MaterialTheme.typography.titleMedium)
+            if (recentLogs.isEmpty()) {
+              Text("暂无记录", style = MaterialTheme.typography.bodySmall)
+            } else {
+              val fmt = remember { java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.CHINA) }
+              recentLogs.forEach { e ->
+                Text(
+                  "${fmt.format(java.util.Date(e.time))}  ${e.stage} · ${e.result}" +
+                    if (e.detail.isNotBlank()) "（${e.detail}）" else "",
+                  style = MaterialTheme.typography.bodySmall,
+                )
+              }
+            }
+          }
+        }
+      }
+
+      items(items) { item ->
+        PermissionRow(
+          item = item,
+          manualChecked = when (item.id) {
+            "bg_popup" -> manualPopup
+            "autostart" -> manualAutostart
+            else -> null
+          },
+          onManualChange = { checked ->
+            when (item.id) {
+              "bg_popup" -> {
+                manualPopup = checked
+                prefs.edit().putBoolean("bg_popup", checked).apply()
+              }
+              "autostart" -> {
+                manualAutostart = checked
+                prefs.edit().putBoolean("autostart", checked).apply()
+              }
+            }
+            refresh++
+          },
+          onAction = {
+            when (item.id) {
+              "accessibility" -> open(context, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+              "overlay" -> open(
+                context,
+                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
+              )
+              "battery" -> open(
+                context,
+                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
+              )
+              "bg_popup", "autostart", "background_location" -> open(context, appDetails(context))
+              "location" -> launcher.launch(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+              )
+              "notification" -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                  launcher.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
+                } else {
+                  open(context, appDetails(context))
+                }
+              }
+            }
+          },
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun PermissionRow(
+  item: PermissionItem,
+  manualChecked: Boolean?,
+  onManualChange: (Boolean) -> Unit,
+  onAction: () -> Unit,
+) {
+  GlassCard(Modifier.fillMaxWidth()) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(item.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Text(
+          when {
+            item.state == PermState.GRANTED -> "已开启"
+            item.state == PermState.MANUAL -> "待确认"
+            else -> "未开启"
+          },
+          color = when (item.state) {
+            PermState.GRANTED -> MaterialTheme.colorScheme.primary
+            PermState.MANUAL -> MaterialTheme.colorScheme.tertiary
+            PermState.MISSING -> MaterialTheme.colorScheme.error
+          },
+          style = MaterialTheme.typography.labelLarge,
+        )
+      }
+      Text(item.description, style = MaterialTheme.typography.bodySmall)
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        if (manualChecked != null) {
+          Switch(checked = manualChecked, onCheckedChange = onManualChange)
+          // 开关和说明文字之间留出空隙，否则紧贴着、看着像一坨
+          Spacer(Modifier.width(12.dp))
+          Text("我已在系统设置中开启", style = MaterialTheme.typography.bodySmall)
+        }
+        Spacer(Modifier.weight(1f))
+        OutlinedButton(onClick = onAction) { Text("去设置") }
+      }
+    }
+  }
+}
+
+private const val FLAG_NEW_TASK = Intent.FLAG_ACTIVITY_NEW_TASK
+
+private fun open(context: Context, intent: Intent) {
+  try {
+    context.startActivity(intent.addFlags(FLAG_NEW_TASK))
+  } catch (_: Exception) {
+    try {
+      context.startActivity(
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+          .addFlags(FLAG_NEW_TASK)
+      )
+    } catch (_: Exception) {
+    }
+  }
+}
+
+private fun appDetails(context: Context): Intent {
+  val miui = Intent().apply {
+    component = ComponentName("com.miui.securitycenter", "com.miui.appmanager.ApplicationsDetailsActivity")
+    putExtra("package_name", context.packageName)
+    putExtra("extra_pkg_name", context.packageName)
+  }
+  val miuiResolves = context.packageManager.resolveActivity(miui, 0) != null
+  return if (miuiResolves) miui
+  else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+}
