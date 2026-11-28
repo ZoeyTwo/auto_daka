@@ -321,9 +321,9 @@ private fun shareApp(context: Context) {
 }
 
 private val changelog = listOf(
-  "触发日志更完整：条件名称、定位精度、防抖已等待秒数、冷却 / 去重剩余时间",
-  "标题蒙层按真实滚动距离渐变，内容轻微移动时不再整条发白",
-  "修正权限页与围栏卡片的间距与分隔线",
+  "新增「关于」页：应用图标、运行时版本号、更新内容与检查更新",
+  "GitHub Star、问题反馈、分享与开源许可集中到关于页",
+  "仓库链接同步为 ZoeyTwo/auto_daka",
 )
 
 /** 关于：版本、更新内容、GitHub、分享与开源许可。 */
@@ -334,7 +334,7 @@ internal fun AboutPage(onBack: () -> Unit, onOpenHelp: () -> Unit) {
     runCatching {
       val info = context.packageManager.getPackageInfo(context.packageName, 0)
       "版本 ${info.versionName} · Build ${info.longVersionCode}"
-    }.getOrDefault("版本 1.3.0")
+    }.getOrDefault("版本 1.3.1")
   }
 
   SettingsPageScaffold(title = "关于", onBack = onBack) {
@@ -403,13 +403,13 @@ internal fun AboutPage(onBack: () -> Unit, onOpenHelp: () -> Unit) {
     SettingsCard("更新内容") {
       Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-          "v1.3.0",
+          "v1.3.1",
           style = MaterialTheme.typography.labelLarge,
           color = MaterialTheme.colorScheme.primary,
         )
         Spacer(Modifier.weight(1f))
         Text(
-          "2026-11-28",
+          "2026-11-29",
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

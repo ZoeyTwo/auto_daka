@@ -182,7 +182,7 @@ fun HelpScreen(onBack: () -> Unit) {
         }
       }
       Text(
-        "全勤 1.3.0 · 数据仅保存在本机",
+        "全勤 1.3.1 · 数据仅保存在本机",
         style = MaterialTheme.typography.bodySmall,
       )
     }
