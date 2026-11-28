@@ -12,6 +12,7 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.3-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/TYZQ/auto_daka?label=release)](https://github.com/TYZQ/auto_daka/releases)
 [![GitHub stars](https://img.shields.io/github/stars/TYZQ/auto_daka?style=social)](https://github.com/TYZQ/auto_daka/stargazers)
 
 </div>
@@ -96,6 +97,12 @@ flowchart LR
 > 不要开启 MIUI 的「锁屏显示」：它会盖住 PIN 键盘，导致自动解锁失败。
 
 然后在「设置 → 锁屏 PIN」保存 PIN，在「围栏 / WiFi」页添加触发源，并按需配置「时间与固定打卡」。
+
+## 下载
+
+预编译 APK 见 [Releases](https://github.com/TYZQ/auto_daka/releases)。
+
+> 发布包**未内置高德 Key**（保护个人配额）：地图、围栏与依赖定位的固定时间打卡不可用；WiFi 触发、自动解锁与触发日志可以体验。完整功能请按下文自行构建。
 
 ## 构建
 
