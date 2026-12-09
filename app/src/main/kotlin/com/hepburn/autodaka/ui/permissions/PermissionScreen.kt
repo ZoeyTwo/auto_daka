@@ -94,6 +94,7 @@ fun PermissionScreen() {
     com.hepburn.autodaka.log.TriggerLogStore(context).recent(5)
   }
   var testMessage by remember { mutableStateOf<String?>(null) }
+  var quickMessage by remember { mutableStateOf<String?>(null) }
   val listState = rememberLazyListState()
 
   ImmersivePage(
@@ -164,6 +165,35 @@ fun PermissionScreen() {
               modifier = Modifier.fillMaxWidth(),
             ) { Text("测试一次") }
             testMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+          }
+        }
+      }
+
+      item {
+        GlassCard(Modifier.fillMaxWidth()) {
+          Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("welink 快捷入口", style = MaterialTheme.typography.titleMedium)
+            Text(
+              "和桌面快捷方式参数一致，点一下直接打开对应页面（不用先找到 welink 再找入口）。",
+              style = MaterialTheme.typography.bodySmall,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+              com.hepburn.autodaka.launch.AttendanceLauncher.welinkEntries.forEach { entry ->
+                OutlinedButton(
+                  onClick = {
+                    val ok = com.hepburn.autodaka.launch.AttendanceLauncher
+                      .launchWelinkEntry(context, entry)
+                    quickMessage = if (ok) null else "打开失败：welink 可能已升级，参数变了。可在桌面快捷方式里重试。"
+                  },
+                  contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                ) {
+                  Text(entry.title, maxLines = 1)
+                }
+              }
+            }
+            quickMessage?.let {
+              Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
           }
         }
       }

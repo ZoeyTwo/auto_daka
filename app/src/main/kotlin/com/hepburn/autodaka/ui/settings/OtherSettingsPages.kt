@@ -261,6 +261,25 @@ internal fun TestPage(onBack: () -> Unit) {
         },
         modifier = Modifier.fillMaxWidth(),
       )
+      Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Button(
+          enabled = testDelay.toIntOrNull()?.let { it <= 300 } == true,
+          onClick = {
+            val delay = testDelay.toIntOrNull() ?: return@Button
+            AppSettings.saveTestDelaySeconds(context, delay)
+            message = "延迟已保存：$delay 秒"
+          },
+          modifier = Modifier.weight(1f),
+        ) { Text("保存") }
+        OutlinedButton(
+          onClick = {
+            AppSettings.saveTestDelaySeconds(context, AppSettings.DEFAULT_TEST_DELAY)
+            testDelay = AppSettings.DEFAULT_TEST_DELAY.toString()
+            message = "已恢复默认延迟 ${AppSettings.DEFAULT_TEST_DELAY} 秒"
+          },
+          modifier = Modifier.weight(1f),
+        ) { Text("恢复默认") }
+      }
       Button(
         onClick = {
           val delay = testDelay.toIntOrNull()
@@ -321,9 +340,10 @@ private fun shareApp(context: Context) {
 }
 
 private val changelog = listOf(
-  "新增「关于」页：应用图标、运行时版本号、更新内容与检查更新",
-  "GitHub Star、问题反馈、分享与开源许可集中到关于页",
-  "仓库链接同步为 ZoeyTwo/auto_daka",
+  "新增 welink 快捷入口：状态页一键打开打卡、夜宵、加班打车",
+  "新增打卡次数限制：设定时间段内最多打 N 次卡，告别上下楼反复断连的重复打卡",
+  "触发参数页新增「打卡次数限制」，规则可添加/编辑/启停/删除",
+  "使用说明同步打卡次数限制；测试延迟支持直接保存",
 )
 
 /** 关于：版本、更新内容、GitHub、分享与开源许可。 */
@@ -334,7 +354,7 @@ internal fun AboutPage(onBack: () -> Unit, onOpenHelp: () -> Unit) {
     runCatching {
       val info = context.packageManager.getPackageInfo(context.packageName, 0)
       "版本 ${info.versionName} · Build ${info.longVersionCode}"
-    }.getOrDefault("版本 1.3.1")
+    }.getOrDefault("版本 1.4.0")
   }
 
   SettingsPageScaffold(title = "关于", onBack = onBack) {
@@ -403,7 +423,7 @@ internal fun AboutPage(onBack: () -> Unit, onOpenHelp: () -> Unit) {
     SettingsCard("更新内容") {
       Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-          "v1.3.1",
+          "v1.4.0",
           style = MaterialTheme.typography.labelLarge,
           color = MaterialTheme.colorScheme.primary,
         )

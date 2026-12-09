@@ -41,6 +41,7 @@ import androidx.core.content.ContextCompat
 import com.hepburn.autodaka.config.AppSettings
 import com.hepburn.autodaka.service.AutodakaForegroundService
 import com.hepburn.autodaka.trigger.FixedTime
+import com.hepburn.autodaka.trigger.RateLimitRule
 import java.time.DayOfWeek
 import java.util.UUID
 
@@ -70,6 +71,9 @@ internal fun TriggerParamsPage(onBack: () -> Unit) {
   }
   var dedupUnitMenuOpen by remember { mutableStateOf(false) }
   var dakaRetry by remember { mutableStateOf(AppSettings.dakaRetryCount(context).toString()) }
+  var rateLimits by remember { mutableStateOf(AppSettings.rateLimits(context)) }
+  var showRateDialog by remember { mutableStateOf(false) }
+  var editingRate by remember { mutableStateOf<RateLimitRule?>(null) }
   var paramsVersion by remember { mutableIntStateOf(0) }
   var message by remember { mutableStateOf<String?>(null) }
 
@@ -79,6 +83,12 @@ internal fun TriggerParamsPage(onBack: () -> Unit) {
       Intent(context, AutodakaForegroundService::class.java)
         .setAction(AutodakaForegroundService.ACTION_RELOAD_CONFIG)
     )
+  }
+
+  fun persistRateLimits(list: List<RateLimitRule>) {
+    rateLimits = list
+    AppSettings.saveRateLimits(context, list)
+    reloadConfig()
   }
 
   SettingsPageScaffold(title = "触发参数", onBack = onBack) {
@@ -212,6 +222,62 @@ internal fun TriggerParamsPage(onBack: () -> Unit) {
       }
     }
 
+    SettingsCard("打卡次数限制") {
+      Text(
+        "在设定的时间段内，围栏与 WiFi 触发（进出围栏、连上/断开 WiFi）最多真实打开打卡页指定次数，" +
+          "超出的会记「打卡次数已达上限」。适合上下楼导致 WiFi 反复断连、打卡太频繁的场景。" +
+          "可以添加多个时间段，互不影响。",
+        style = MaterialTheme.typography.bodySmall,
+      )
+      if (rateLimits.isEmpty()) {
+        Text(
+          "未设置次数限制",
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.primary,
+        )
+      }
+      rateLimits.forEach { rule ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          androidx.compose.material3.Switch(
+            checked = rule.enabled,
+            onCheckedChange = { on ->
+              persistRateLimits(rateLimits.map {
+                if (it.id == rule.id) it.copy(enabled = on) else it
+              })
+            },
+          )
+          Spacer(Modifier.width(14.dp))
+          Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(rule.timeText(), style = MaterialTheme.typography.titleMedium)
+            Text(
+              "最多 ${rule.maxCount} 次" + if (rule.enabled) "" else "（已停用）",
+              style = MaterialTheme.typography.bodySmall,
+            )
+          }
+          IconButton(onClick = {
+            editingRate = rule
+            showRateDialog = true
+          }) {
+            Icon(Icons.Filled.Edit, contentDescription = "编辑")
+          }
+          Spacer(Modifier.width(6.dp))
+          IconButton(onClick = {
+            persistRateLimits(rateLimits.filterNot { it.id == rule.id })
+            message = "已删除 ${rule.timeText()} 的次数限制"
+          }) {
+            Icon(Icons.Filled.Delete, contentDescription = "删除")
+          }
+        }
+      }
+      Button(
+        onClick = {
+          editingRate = null
+          showRateDialog = true
+        },
+        modifier = Modifier.fillMaxWidth(),
+      ) { Text("新增次数限制") }
+    }
+
     SettingsCard("参数说明") {
       Text(
         "防抖：进入围栏、连上 WiFi、离开围栏、断开 WiFi 后，都需要持续这么多秒才触发，" +
@@ -232,11 +298,34 @@ internal fun TriggerParamsPage(onBack: () -> Unit) {
           "会自动再点一次，最多重试这么多回；重试用尽仍失败会发通知。",
         style = MaterialTheme.typography.bodySmall,
       )
+      Text(
+        "限制打卡频率：在设定的时间段内，围栏与 WiFi 触发最多真实打开打卡页指定次数，" +
+          "超出记「打卡次数已达上限」。",
+        style = MaterialTheme.typography.bodySmall,
+      )
     }
 
     message?.let {
       Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
     }
+  }
+
+  if (showRateDialog) {
+    RateLimitDialog(
+      initial = editingRate,
+      onDismiss = {
+        showRateDialog = false
+        editingRate = null
+      },
+      onSave = { rule ->
+        val next = if (editingRate == null) rateLimits + rule
+        else rateLimits.map { if (it.id == rule.id) rule else it }
+        persistRateLimits(next)
+        showRateDialog = false
+        editingRate = null
+        message = "已保存 ${rule.timeText()} 最多 ${rule.maxCount} 次"
+      },
+    )
   }
 }
 
@@ -396,7 +485,8 @@ internal fun SchedulePage(onBack: () -> Unit) {
     SettingsCard("固定时间打卡") {
       Text(
         "时间一到、并且人在「围栏向外扩展的范围」内，就直接打卡，不要求站在围栏里面：" +
-          "不受上面的时间窗口限制，也不受冷却、去重影响。可以添加多个「时间 + 星期」组合，互不影响。",
+          "不受时间窗口限制，也不受冷却、去重、打卡次数限制影响。" +
+          "可以添加多个「时间 + 星期」组合，互不影响。",
         style = MaterialTheme.typography.bodySmall,
       )
       Row(verticalAlignment = Alignment.CenterVertically) {
@@ -446,7 +536,8 @@ internal fun SchedulePage(onBack: () -> Unit) {
               })
             },
           )
-          Column(Modifier.weight(1f)) {
+          Spacer(Modifier.width(14.dp))
+          Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(ft.timeText(), style = MaterialTheme.typography.titleMedium)
             Text(
               daysLabel(ft.days) + if (ft.enabled) "" else "（已停用）",
@@ -459,6 +550,7 @@ internal fun SchedulePage(onBack: () -> Unit) {
           }) {
             Icon(Icons.Filled.Edit, contentDescription = "编辑")
           }
+          Spacer(Modifier.width(6.dp))
           IconButton(onClick = {
             persistFixedTimes(fixedTimes.filterNot { it.id == ft.id })
             message = "已删除固定时间 ${ft.timeText()}"
@@ -517,6 +609,86 @@ internal fun SchedulePage(onBack: () -> Unit) {
       },
     )
   }
+}
+
+@Composable
+private fun RateLimitDialog(
+  initial: RateLimitRule?,
+  onDismiss: () -> Unit,
+  onSave: (RateLimitRule) -> Unit,
+) {
+  var startText by remember {
+    mutableStateOf(AppSettings.minuteToHm(initial?.startMinute ?: 8 * 60))
+  }
+  var endText by remember {
+    mutableStateOf(AppSettings.minuteToHm(initial?.endMinute ?: 20 * 60))
+  }
+  var countText by remember { mutableStateOf((initial?.maxCount ?: 2).toString()) }
+  var error by remember { mutableStateOf<String?>(null) }
+
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(if (initial == null) "新增次数限制" else "编辑次数限制") },
+    text = {
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+          OutlinedTextField(
+            value = startText,
+            onValueChange = { startText = it },
+            label = { Text("开始 HH:mm") },
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+          )
+          OutlinedTextField(
+            value = endText,
+            onValueChange = { endText = it },
+            label = { Text("结束 HH:mm") },
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+          )
+        }
+        OutlinedTextField(
+          value = countText,
+          onValueChange = { countText = it.filter { c -> c.isDigit() }.take(2) },
+          label = { Text("时段内最多打卡次数") },
+          suffix = { Text("次", style = MaterialTheme.typography.bodyMedium) },
+          singleLine = true,
+          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+          modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+          "时段按天重复，跨零点也可以（例如 22:00–02:00）。",
+          style = MaterialTheme.typography.bodySmall,
+        )
+        error?.let {
+          Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
+      }
+    },
+    confirmButton = {
+      TextButton(onClick = {
+        val start = hmToMinute(startText)
+        val end = hmToMinute(endText)
+        val count = countText.toIntOrNull()
+        when {
+          start == null || end == null -> error = "时间格式应为 HH:mm"
+          count == null || count < 1 -> error = "次数至少为 1"
+          else -> onSave(
+            RateLimitRule(
+              id = initial?.id ?: UUID.randomUUID().toString(),
+              startMinute = start,
+              endMinute = end,
+              maxCount = count,
+              enabled = initial?.enabled ?: true,
+            )
+          )
+        }
+      }) { Text("保存") }
+    },
+    dismissButton = {
+      TextButton(onClick = onDismiss) { Text("取消") }
+    },
+  )
 }
 
 @Composable

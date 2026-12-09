@@ -22,6 +22,8 @@ sealed interface Decision {
     CANCELLED,
     COOLDOWN,
     DEDUP,
+    /** 频率限制：规定时间内只允许打指定次数的卡，超出的不再重复打开。 */
+    RATE_LIMITED,
   }
 }
 
@@ -33,6 +35,7 @@ fun Decision.SkipReason.label(): String = when (this) {
   Decision.SkipReason.CANCELLED -> "防抖期内已恢复，取消触发"
   Decision.SkipReason.COOLDOWN -> "冷却期内"
   Decision.SkipReason.DEDUP -> "去重窗口内"
+  Decision.SkipReason.RATE_LIMITED -> "打卡次数已达上限"
 }
 
 /** 原因 + 具体参数，例如「冷却期内：同一来源还剩 240 秒冷却」。 */

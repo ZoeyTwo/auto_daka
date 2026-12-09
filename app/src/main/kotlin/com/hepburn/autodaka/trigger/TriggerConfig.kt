@@ -80,6 +80,39 @@ data class TriggerConfig(
   val fixedTimes: List<FixedTime> = emptyList(),
   /** 打开打卡页后，检测到未完成时的最大重试次数。 */
   val dakaRetryCount: Int = 3,
+  /**
+   * 打卡次数限制：每个规则是一个「每日时间段 + 次数上限」，时段内事件触发
+   * （进出围栏、WiFi 连断）最多真实打开打卡页 N 次。
+   * 上下楼导致 WiFi 反复断连时，防抖/冷却/去重都拦不住一天几十次，
+   * 这道限制保证时段内只打开 N 次。固定时间打卡不受限制。
+   */
+  val rateLimits: List<RateLimitRule> = emptyList(),
 ) {
   fun of(source: TriggerSource): SourceConfig = sources[source] ?: SourceConfig()
+}
+
+/**
+ * 一条打卡次数限制：每天 [startMinute]..[endMinute] 时间段内最多触发 [maxCount] 次。
+ * 与固定时间一样按天生效，跨零点的时段（start > end）也能正确判断。
+ */
+data class RateLimitRule(
+  val id: String,
+  val startMinute: Int,
+  val endMinute: Int,
+  val maxCount: Int,
+  val enabled: Boolean = true,
+) {
+  /** 当前时刻是否落在这条限制的时段内（支持跨零点）。 */
+  fun contains(at: ZonedDateTime): Boolean {
+    val minute = at.hour * 60 + at.minute
+    return if (startMinute <= endMinute) {
+      minute in startMinute..endMinute
+    } else {
+      minute >= startMinute || minute <= endMinute
+    }
+  }
+
+  fun timeText(): String =
+    String.format(java.util.Locale.CHINA, "%02d:%02d–%02d:%02d",
+      startMinute / 60, startMinute % 60, endMinute / 60, endMinute % 60)
 }

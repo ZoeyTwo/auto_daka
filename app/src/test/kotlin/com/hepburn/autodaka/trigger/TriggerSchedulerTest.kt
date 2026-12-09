@@ -204,4 +204,113 @@ class TriggerSchedulerTest {
     assertTrue(crossWindow.contains(earlyMonday))
     assertTrue(!crossWindow.contains(noon))
   }
+
+  // ---------- 打卡次数限制（按时间段） ----------
+
+  /** 一条 09:00–20:00 最多 N 次的规则。 */
+  private fun rateRule(max: Int) = RateLimitRule(
+    id = "r1", startMinute = 9 * 60, endMinute = 20 * 60, maxCount = max,
+  )
+
+  private fun ruleConfig(vararg rules: RateLimitRule) = config(
+    windows = listOf(TimeWindow.always()),
+  ).copy(rateLimits = rules.toList())
+
+  @Test
+  fun `时段内达到上限后不再触发`() {
+    val scheduler = TriggerScheduler(ruleConfig(rateRule(max = 2)))
+    // 9:10 与 9:20 各触发一次（不同来源避免冷却/去重）
+    scheduler.onActive(TriggerSource.WIFI_CONNECT, at(9, 10))
+    assertTrigger(TriggerSource.WIFI_CONNECT, scheduler.tick(at(9, 10, 31)))
+    scheduler.onActive(TriggerSource.GEOFENCE_ENTER, at(9, 20))
+    assertTrigger(TriggerSource.GEOFENCE_ENTER, scheduler.tick(at(9, 20, 31)))
+
+    // 第三次（9:30）被次数限制拦截
+    scheduler.onActive(TriggerSource.GEOFENCE_EXIT, at(9, 30))
+    val decision = scheduler.tick(at(9, 30, 31))
+    assertSkipped(Decision.SkipReason.RATE_LIMITED, decision)
+    assertTrue((decision as Decision.Skipped).describe().contains("上限"))
+  }
+
+  @Test
+  fun `时段外不计数也不拦截`() {
+    val scheduler = TriggerScheduler(ruleConfig(rateRule(max = 1)))
+    // 8:30 在时段（09:00–20:00）外，正常触发
+    scheduler.onActive(TriggerSource.WIFI_CONNECT, at(8, 30))
+    assertTrigger(TriggerSource.WIFI_CONNECT, scheduler.tick(at(8, 30, 31)))
+    // 9:10 在时段内，第一次触发不受之前时段外的次数影响
+    scheduler.onActive(TriggerSource.GEOFENCE_ENTER, at(9, 10))
+    assertTrigger(TriggerSource.GEOFENCE_ENTER, scheduler.tick(at(9, 10, 31)))
+    // 9:20 时段内第二次：被拦截
+    scheduler.onActive(TriggerSource.GEOFENCE_EXIT, at(9, 20))
+    assertSkipped(Decision.SkipReason.RATE_LIMITED, scheduler.tick(at(9, 20, 31)))
+  }
+
+  @Test
+  fun `次日计数清零`() {
+    val scheduler = TriggerScheduler(ruleConfig(rateRule(max = 1)))
+    scheduler.onActive(TriggerSource.WIFI_CONNECT, at(9, 10))
+    assertTrigger(TriggerSource.WIFI_CONNECT, scheduler.tick(at(9, 10, 31)))
+    scheduler.onActive(TriggerSource.GEOFENCE_ENTER, at(9, 30))
+    assertSkipped(Decision.SkipReason.RATE_LIMITED, scheduler.tick(at(9, 30, 31)))
+    // 周二同一时刻：新的一天，配额恢复
+    val tuesday = monday.plusDays(1).atTime(9, 10).atZone(zone)
+    scheduler.onActive(TriggerSource.GEOFENCE_EXIT, tuesday)
+    val decision = scheduler.tick(tuesday.plusSeconds(31))
+    assertTrue("期望次日恢复触发，实际 $decision", decision is Decision.Trigger)
+  }
+
+  @Test
+  fun `停用的规则不拦截`() {
+    val disabled = rateRule(max = 1).copy(enabled = false)
+    val scheduler = TriggerScheduler(ruleConfig(disabled))
+    scheduler.onActive(TriggerSource.WIFI_CONNECT, at(9, 10))
+    assertTrigger(TriggerSource.WIFI_CONNECT, scheduler.tick(at(9, 10, 31)))
+    scheduler.onActive(TriggerSource.GEOFENCE_ENTER, at(9, 20))
+    val cfg = ruleConfig(disabled).copy(cooldownSeconds = 0, dedupSeconds = 0)
+    scheduler.updateConfig(cfg)
+    assertTrigger(TriggerSource.GEOFENCE_ENTER, scheduler.tick(at(9, 20, 31)))
+  }
+
+  @Test
+  fun `多条规则任一命中即拦截`() {
+    val morning = RateLimitRule("m", 8 * 60, 10 * 60, maxCount = 2)
+    val evening = RateLimitRule("e", 18 * 60, 21 * 60, maxCount = 1)
+    val scheduler = TriggerScheduler(ruleConfig(morning, evening))
+    // 上午两次触发
+    scheduler.onActive(TriggerSource.WIFI_CONNECT, at(9, 0))
+    assertTrigger(TriggerSource.WIFI_CONNECT, scheduler.tick(at(9, 0, 31)))
+    scheduler.onActive(TriggerSource.GEOFENCE_ENTER, at(9, 10))
+    val cfg = ruleConfig(morning, evening).copy(cooldownSeconds = 0, dedupSeconds = 0)
+    scheduler.updateConfig(cfg)
+    assertTrigger(TriggerSource.GEOFENCE_ENTER, scheduler.tick(at(9, 10, 31)))
+    // 上午第三次：被上午规则拦截（尽管晚上规则还没用）
+    scheduler.onActive(TriggerSource.GEOFENCE_EXIT, at(9, 30))
+    assertSkipped(Decision.SkipReason.RATE_LIMITED, scheduler.tick(at(9, 30, 31)))
+    // 晚上 19:00：晚上规则第一次，正常触发
+    scheduler.onActive(TriggerSource.WIFI_DISCONNECT, at(19, 0))
+    assertTrigger(TriggerSource.WIFI_DISCONNECT, scheduler.tick(at(19, 0, 31)))
+    // 晚上 19:10：晚上规则达到上限
+    scheduler.onActive(TriggerSource.WIFI_CONNECT, at(19, 10))
+    assertSkipped(Decision.SkipReason.RATE_LIMITED, scheduler.tick(at(19, 10, 31)))
+  }
+
+  @Test
+  fun `跨零点时段判断正确`() {
+    val rule = RateLimitRule("n", 22 * 60, 2 * 60, maxCount = 1)
+    assertTrue(rule.contains(monday.atTime(23, 0).atZone(zone)))
+    assertTrue(rule.contains(monday.atTime(1, 0).atZone(zone)))
+    assertTrue(!rule.contains(monday.atTime(12, 0).atZone(zone)))
+  }
+
+  @Test
+  fun `固定时间不受次数限制`() {
+    val scheduler = TriggerScheduler(ruleConfig(rateRule(max = 1)))
+    scheduler.onActive(TriggerSource.WIFI_CONNECT, at(9, 10))
+    assertTrigger(TriggerSource.WIFI_CONNECT, scheduler.tick(at(9, 10, 31)))
+    // 事件触发第二次被拦，但固定时间到点仍直接触发
+    scheduler.onActive(TriggerSource.GEOFENCE_ENTER, at(9, 20))
+    assertSkipped(Decision.SkipReason.RATE_LIMITED, scheduler.tick(at(9, 20, 31)))
+    assertTrigger(TriggerSource.FIXED_TIME, scheduler.onFixedTime(at(9, 30)))
+  }
 }

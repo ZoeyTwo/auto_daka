@@ -19,6 +19,8 @@ class TriggerScheduler(initial: TriggerConfig = TriggerConfig()) {
   private val pendingSince = mutableMapOf<TriggerSource, Instant>()
   private val lastTriggered = mutableMapOf<TriggerSource, Instant>()
   private var lastAnyTrigger: Instant? = null
+  /** 各条打卡次数限制在「当天」已触发的次数，key 是规则 id 与日期（ LocalDate）的组合。 */
+  private val rateCounters = mutableMapOf<Pair<String, java.time.LocalDate>, Int>()
 
   fun updateConfig(newConfig: TriggerConfig) {
     config = newConfig
@@ -83,7 +85,8 @@ class TriggerScheduler(initial: TriggerConfig = TriggerConfig()) {
     activeSources.map { onActive(it, now) }
 
   /**
-   * 固定时间到点：直接触发，跳过时间窗口、冷却与去重。
+   * 固定时间到点：直接触发，跳过时间窗口、冷却与去重，也不受打卡次数限制
+   * （次数限制拦的是「上下楼反复断连导致的重复触发」，固定时间是用户主动安排的）。
    * 调用方负责确认人在围栏内，并保证同一分钟只调用一次。
    */
   fun onFixedTime(at: ZonedDateTime): Decision {
@@ -95,6 +98,39 @@ class TriggerScheduler(initial: TriggerConfig = TriggerConfig()) {
 
   /** 供记录页展示：某来源最近一次触发时间。 */
   fun lastTriggeredAt(source: TriggerSource): Instant? = lastTriggered[source]
+
+  /**
+   * 打卡次数限制检查：当前时刻落在某条启用的规则时段内、且该规则当天已触发
+   * 次数达到上限时返回 Skipped；没有任何命中的上限则返回 null（放行）。
+   * 只对事件触发生效，固定时间打卡不受限制。
+   */
+  fun rateLimitCheck(at: ZonedDateTime): Decision.Skipped? {
+    val date = at.toLocalDate()
+    for (rule in config.rateLimits) {
+      if (!rule.enabled) continue
+      if (!rule.contains(at)) continue
+      val used = rateCounters[rule.id to date] ?: 0
+      if (used >= rule.maxCount) {
+        return Decision.Skipped(
+          TriggerSource.FIXED_TIME, // 占位，实际来源由调用方覆盖
+          Decision.SkipReason.RATE_LIMITED,
+          "${rule.timeText()} 时段内最多打卡 ${rule.maxCount} 次，今天已用 $used 次",
+        )
+      }
+    }
+    return null
+  }
+
+  /** 真正触发后调用：给所有命中的规则计数。 */
+  private fun countRateLimits(at: ZonedDateTime) {
+    val date = at.toLocalDate()
+    for (rule in config.rateLimits) {
+      if (!rule.enabled) continue
+      if (!rule.contains(at)) continue
+      val key = rule.id to date
+      rateCounters[key] = (rateCounters[key] ?: 0) + 1
+    }
+  }
 
   private fun fire(source: TriggerSource, at: ZonedDateTime, waitedSeconds: Long): Decision {
     val now = at.toInstant()
@@ -112,8 +148,12 @@ class TriggerScheduler(initial: TriggerConfig = TriggerConfig()) {
         return Decision.Skipped(source, Decision.SkipReason.DEDUP, "其他来源刚触发过，$left 秒后再试")
       }
     }
+    rateLimitCheck(at)?.let { skipped ->
+      return Decision.Skipped(source, skipped.reason, skipped.note)
+    }
     lastTriggered[source] = now
     lastAnyTrigger = now
+    countRateLimits(at)
     return Decision.Trigger(source, waitedSeconds)
   }
 }

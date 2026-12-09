@@ -12,6 +12,7 @@ local.properties
 
 # 本地实验工程、构建产物与备份，不入库
 /probe/
+/.probe/
 /backups/
 /.scratch/
 __pycache__/

@@ -2,6 +2,7 @@ package com.hepburn.autodaka.config
 
 import android.content.Context
 import com.hepburn.autodaka.trigger.FixedTime
+import com.hepburn.autodaka.trigger.RateLimitRule
 import com.hepburn.autodaka.trigger.SourceConfig
 import com.hepburn.autodaka.trigger.TimeWindow
 import com.hepburn.autodaka.trigger.TriggerConfig
@@ -42,6 +43,45 @@ object AppSettings {
   }
 
   const val DEFAULT_DAKA_RETRY = 3
+
+  /**
+   * 打卡次数限制：多个「每日时间段 + 次数上限」规则，可添加/编辑/删除/启停。
+   * 时段内事件触发最多打卡 N 次；固定时间打卡不受限制。
+   */
+  private const val RATE_LIMIT_KEY = "rate_limits"
+
+  fun rateLimits(context: Context): List<RateLimitRule> {
+    val raw = prefs(context).getString(RATE_LIMIT_KEY, null) ?: return emptyList()
+    return runCatching {
+      val array = JSONArray(raw)
+      (0 until array.length()).map { i ->
+        val o = array.getJSONObject(i)
+        RateLimitRule(
+          id = o.getString("id"),
+          startMinute = o.getInt("startMinute"),
+          endMinute = o.getInt("endMinute"),
+          maxCount = o.getInt("maxCount"),
+          enabled = o.optBoolean("enabled", true),
+        )
+      }
+    }.getOrDefault(emptyList())
+  }
+
+  fun saveRateLimits(context: Context, list: List<RateLimitRule>) {
+    val array = JSONArray()
+    list.forEach { r ->
+      array.put(
+        JSONObject().apply {
+          put("id", r.id)
+          put("startMinute", r.startMinute)
+          put("endMinute", r.endMinute)
+          put("maxCount", r.maxCount)
+          put("enabled", r.enabled)
+        }
+      )
+    }
+    prefs(context).edit().putString(RATE_LIMIT_KEY, array.toString()).apply()
+  }
 
   /** 设置页「测试」的延迟秒数：留出按电源键熄屏/锁屏的时间，好验证点亮屏幕与解锁。 */
   fun testDelaySeconds(context: Context): Int =
@@ -244,6 +284,7 @@ object AppSettings {
       dedupSeconds = dedupSeconds(context),
       fixedTimes = fixedTimes(context),
       dakaRetryCount = dakaRetryCount(context),
+      rateLimits = rateLimits(context),
     )
   }
 
