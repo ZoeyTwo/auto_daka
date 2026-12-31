@@ -53,13 +53,15 @@
 
 ## 截图
 
-| 围栏 | 触发参数 |
+| 状态（无彩色账本） | 状态（数据终端） |
 | --- | --- |
-| <img src="docs/screenshots/geofence.webp" width="280" alt="围栏页" /> | <img src="docs/screenshots/trigger-params.webp" width="280" alt="触发参数" /> |
+| <img src="docs/screenshots/status-light.webp" width="280" alt="状态页 · 无彩色账本风格" /> | <img src="docs/screenshots/status-dark.webp" width="280" alt="状态页 · 数据终端风格" /> |
 
-| 外观 | 设置 |
+同一个状态页，两套风格对比。其余 5 套可在「设置 → 外观」中切换。
+
+| 外观 | 关于 |
 | --- | --- |
-| <img src="docs/screenshots/appearance.webp" width="280" alt="外观设置" /> | <img src="docs/screenshots/settings.webp" width="280" alt="设置页" /> |
+| <img src="docs/screenshots/appearance.webp" width="280" alt="外观设置：7 套风格" /> | <img src="docs/screenshots/about.webp" width="280" alt="关于页：赞助入口" /> |
 
 ## 工作原理
 

@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.hepburn.autodaka.ui.theme.CardLook
+import com.hepburn.autodaka.ui.theme.LedgerAccent
 import com.hepburn.autodaka.ui.theme.Palettes
 import com.hepburn.autodaka.ui.theme.Style
 import com.hepburn.autodaka.ui.theme.UiPrefs
@@ -144,15 +145,16 @@ private fun StyleTile(style: Style, selected: Boolean, onClick: () -> Unit) {
   Row(
     modifier = Modifier
       .fillMaxWidth()
-      .clip(MaterialTheme.shapes.small)
+      .clip(MaterialTheme.shapes.large)
       .border(
-        width = if (selected) 2.dp else 1.dp,
+        // 选中项用强调色细边 + 对勾；用正文色的话是一条很重的黑框
+        width = if (selected) 1.5.dp else 1.dp,
         color = if (selected) {
-          MaterialTheme.colorScheme.onSurface
+          LedgerAccent
         } else {
           MaterialTheme.colorScheme.outlineVariant
         },
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = MaterialTheme.shapes.large,
       )
       .clickable(onClick = onClick)
       .padding(12.dp),
