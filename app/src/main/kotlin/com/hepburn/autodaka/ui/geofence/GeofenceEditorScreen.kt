@@ -462,7 +462,7 @@ fun GeofenceEditorScreen(
           Text(
             "地图上的淡色范围＝固定时间打卡范围（围栏外扩 ${expandMeters.toInt()} 米，在设置里可改）；缩小地图可看到完整一圈",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
           OutlinedTextField(
             value = query,
@@ -472,7 +472,7 @@ fun GeofenceEditorScreen(
             modifier = Modifier.fillMaxWidth(),
           )
           Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { searchPlace() }) { Text("搜索") }
+            Button(shape = MaterialTheme.shapes.small, onClick = { searchPlace() }) { Text("搜索") }
           }
           OutlinedTextField(
             value = name,
@@ -495,6 +495,7 @@ fun GeofenceEditorScreen(
           }
           Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(
+              shape = MaterialTheme.shapes.extraLarge,
               onClick = {
                 if (name.isBlank()) {
                   message = "请填写名称"
@@ -535,7 +536,7 @@ fun GeofenceEditorScreen(
               },
               modifier = Modifier.weight(1f),
             ) { Text("保存") }
-            Button(onClick = onBack, modifier = Modifier.weight(1f)) { Text("取消") }
+            Button(shape = MaterialTheme.shapes.small, onClick = onBack, modifier = Modifier.weight(1f)) { Text("取消") }
           }
         }
       } else {
@@ -545,9 +546,7 @@ fun GeofenceEditorScreen(
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(16.dp),
-          shape = RoundedCornerShape(24.dp),
-          allowBackdrop = false,
-          surfaceAlpha = 0.88f,
+          surfaceAlpha = 0.94f,
         ) {
           TextButton(onClick = { panelExpanded = true }, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Filled.KeyboardArrowUp, contentDescription = null)
@@ -563,7 +562,7 @@ fun GeofenceEditorScreen(
 
 /**
  * 围栏编辑的底部面板：贴底、顶部圆角；标题固定，只有下面的表单滚动。
- * 不采样壁纸（allowBackdrop = false），半透明时透出的是面板底下的地图；
+ * 面板略微透明，透出的是面板底下的地图；
  * 底色用固定浓度，不受全局「卡片不透明度」影响。按住顶部把手往下拖可以收起。
  */
 @Composable
@@ -590,9 +589,8 @@ private fun GeofenceSheet(
   Box(modifier = modifier.offset { IntOffset(0, drag.roundToInt()) }) {
     GlassCard(
       modifier = Modifier.fillMaxWidth().heightIn(max = maxHeight),
-      shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-      allowBackdrop = false,
-      surfaceAlpha = 0.82f,
+      shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
+      surfaceAlpha = 0.94f,
     ) {
       Column(Modifier.navigationBarsPadding()) {
         Column(

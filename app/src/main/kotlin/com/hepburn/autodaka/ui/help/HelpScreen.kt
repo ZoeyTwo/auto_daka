@@ -167,7 +167,8 @@ fun HelpScreen(onBack: () -> Unit) {
       modifier = Modifier
         .fillMaxSize()
         .verticalScroll(scrollState)
-        .padding(start = 16.dp, end = 16.dp, top = topInset + 8.dp, bottom = 32.dp),
+        // 首段是直接排的文字，不在卡片里；补上卡片内边距那么高的一段，和其他页面的第一行字对齐
+        .padding(start = 16.dp, end = 16.dp, top = topInset + 16.dp, bottom = 32.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       Text(
@@ -186,7 +187,7 @@ fun HelpScreen(onBack: () -> Unit) {
         }
       }
       Text(
-        "全勤 1.4.0 · 数据仅保存在本机",
+        "全勤 1.5.0 · 数据仅保存在本机",
         style = MaterialTheme.typography.bodySmall,
       )
     }

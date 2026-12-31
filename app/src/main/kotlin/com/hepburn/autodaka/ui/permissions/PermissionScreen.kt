@@ -22,8 +22,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -47,7 +45,11 @@ import androidx.lifecycle.LifecycleEventObserver
 import com.hepburn.autodaka.permissions.PermState
 import com.hepburn.autodaka.permissions.PermissionChecker
 import com.hepburn.autodaka.permissions.PermissionItem
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import com.hepburn.autodaka.ui.theme.GlassCard
+import com.hepburn.autodaka.ui.theme.LedgerAccent
 import com.hepburn.autodaka.ui.theme.ImmersiveHeader
 import com.hepburn.autodaka.ui.theme.ImmersivePage
 import com.hepburn.autodaka.ui.theme.headerProgressForList
@@ -113,28 +115,38 @@ fun PermissionScreen() {
       state = listState,
       modifier = Modifier.fillMaxSize(),
       contentPadding = PaddingValues(
-        start = 16.dp, top = topInset + 4.dp, end = 16.dp, bottom = 120.dp,
+        start = 16.dp, top = topInset, end = 16.dp, bottom = 16.dp,
       ),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       item {
-        Card(
-          modifier = Modifier.fillMaxWidth(),
-          colors = CardDefaults.cardColors(
-            containerColor = if (missingCritical.isEmpty()) {
-              MaterialTheme.colorScheme.primaryContainer
-            } else {
-              MaterialTheme.colorScheme.errorContainer
-            }
-          ),
-        ) {
+        GlassCard(Modifier.fillMaxWidth()) {
           Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-              if (missingCritical.isEmpty()) "后台服务正常" else "后台服务不可用，当前仅能提醒",
-              style = MaterialTheme.typography.titleMedium,
-            )
-            if (missingCritical.isNotEmpty()) {
-              Text("还缺少：" + missingCritical.joinToString("、") { it.title })
+            Row(verticalAlignment = Alignment.CenterVertically) {
+              // 守候中是这页唯一带颜色的东西：一枚强调色圆点
+              androidx.compose.foundation.layout.Box(
+                Modifier
+                  .size(10.dp)
+                  .background(
+                    if (missingCritical.isEmpty()) LedgerAccent else MaterialTheme.colorScheme.error,
+                    CircleShape,
+                  ),
+              )
+              Spacer(Modifier.width(10.dp))
+              Text(
+                if (missingCritical.isEmpty()) "全勤正在守候" else "全勤只能提醒，不能自动打卡",
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.weight(1f),
+              )
+            }
+            if (missingCritical.isEmpty()) {
+              Text("后台服务、权限都已就绪", style = MaterialTheme.typography.bodySmall)
+            } else {
+              Text(
+                "还缺少：" + missingCritical.joinToString("、") { it.title },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+              )
             }
           }
         }
@@ -152,6 +164,7 @@ fun PermissionScreen() {
               style = MaterialTheme.typography.bodyMedium,
             )
             Button(
+              shape = MaterialTheme.shapes.extraLarge,
               onClick = {
                 androidx.core.content.ContextCompat.startForegroundService(
                   context,
@@ -287,8 +300,8 @@ private fun PermissionRow(
             else -> "未开启"
           },
           color = when (item.state) {
-            PermState.GRANTED -> MaterialTheme.colorScheme.primary
-            PermState.MANUAL -> MaterialTheme.colorScheme.tertiary
+            PermState.GRANTED -> MaterialTheme.colorScheme.onSurfaceVariant
+            PermState.MANUAL -> MaterialTheme.colorScheme.onSurface
             PermState.MISSING -> MaterialTheme.colorScheme.error
           },
           style = MaterialTheme.typography.labelLarge,

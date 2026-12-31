@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
@@ -110,7 +109,7 @@ private val hubGroups = listOf(
   HubGroup(
     title = "个性化",
     items = listOf(
-      HubItem(Page.APPEARANCE, "外观", "8 套主题、壁纸与液态玻璃", Icons.Filled.Palette),
+      HubItem(Page.APPEARANCE, "外观", "7 套风格与强调色", Icons.Filled.Palette),
     ),
   ),
   HubGroup(
@@ -149,16 +148,17 @@ private fun SettingsHub(onOpenHelp: () -> Unit, onNavigate: (String) -> Unit) {
       modifier = Modifier
         .fillMaxSize()
         .verticalScroll(scrollState)
-        .padding(start = 16.dp, end = 16.dp, top = topInset + 4.dp, bottom = 120.dp),
+        // 组标题不在卡片里，补上卡片内边距那么高的一段，第一行字才和其他页面对齐
+        .padding(start = 16.dp, end = 16.dp, top = topInset + 16.dp, bottom = 16.dp),
       verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
       hubGroups.forEach { group ->
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
           Text(
             text = group.title,
-            modifier = Modifier.padding(start = 6.dp),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 4.dp),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
           GlassCard(Modifier.fillMaxWidth()) {
             Column {
@@ -174,8 +174,8 @@ private fun SettingsHub(onOpenHelp: () -> Unit, onNavigate: (String) -> Unit) {
         }
       }
       Text(
-        text = "全勤 1.4.0 · 数据仅保存在本机，不上传、不接入统计或崩溃上报。",
-        modifier = Modifier.padding(start = 6.dp),
+        text = "全勤 1.5.0 · 数据仅保存在本机，不上传、不接入统计或崩溃上报。",
+        modifier = Modifier.padding(start = 4.dp, top = 4.dp),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
@@ -190,24 +190,16 @@ private fun HubRow(item: HubItem, showDivider: Boolean, onClick: () -> Unit) {
     modifier = Modifier
       .fillMaxWidth()
       .clickable(onClick = onClick)
-      .padding(horizontal = 14.dp, vertical = 13.dp),
+      .padding(horizontal = 16.dp, vertical = 14.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    androidx.compose.foundation.layout.Box(
-      modifier = Modifier
-        .size(36.dp)
-        .clip(CircleShape)
-        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
-      contentAlignment = Alignment.Center,
-    ) {
-      Icon(
-        imageVector = item.icon,
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.size(19.dp),
-      )
-    }
-    Spacer(Modifier.size(12.dp))
+    Icon(
+      imageVector = item.icon,
+      contentDescription = null,
+      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.size(20.dp),
+    )
+    Spacer(Modifier.size(14.dp))
     Column(Modifier.weight(1f)) {
       Text(item.title, style = MaterialTheme.typography.titleMedium)
       Text(
@@ -225,9 +217,9 @@ private fun HubRow(item: HubItem, showDivider: Boolean, onClick: () -> Unit) {
   }
   if (showDivider) {
     HorizontalDivider(
-      modifier = Modifier.padding(start = 62.dp, end = 12.dp),
-      thickness = 0.5.dp,
-      color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+      modifier = Modifier.padding(start = 50.dp, end = 16.dp),
+      thickness = 1.dp,
+      color = MaterialTheme.colorScheme.outlineVariant,
     )
   }
 }
@@ -249,7 +241,7 @@ internal fun SettingsPageScaffold(
       modifier = Modifier
         .fillMaxSize()
         .verticalScroll(scrollState)
-        .padding(start = 16.dp, end = 16.dp, top = topInset + 4.dp, bottom = 120.dp),
+        .padding(start = 16.dp, end = 16.dp, top = topInset, bottom = 16.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       content()

@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
@@ -29,6 +28,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,9 +44,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -86,6 +87,7 @@ internal fun SecurityPage(onBack: () -> Unit) {
       )
       Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Button(
+          shape = MaterialTheme.shapes.extraLarge,
           enabled = pin.isNotBlank(),
           onClick = {
             PinStore.save(context, pin)
@@ -106,7 +108,7 @@ internal fun SecurityPage(onBack: () -> Unit) {
         ) { Text("清除") }
       }
       message?.let {
-        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
       }
       Text(
         "触发时如果屏幕已锁定，会自动输入这里的 PIN 解锁后打开 welink。PIN 只存在本机，" +
@@ -172,6 +174,7 @@ internal fun LaunchIntentPage(onBack: () -> Unit) {
       )
       Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Button(
+          shape = MaterialTheme.shapes.extraLarge,
           onClick = {
             val t = target.toIntOrNull()
             val s = src.toIntOrNull()
@@ -199,6 +202,7 @@ internal fun LaunchIntentPage(onBack: () -> Unit) {
         ) { Text("恢复默认") }
       }
       Button(
+        shape = MaterialTheme.shapes.extraLarge,
         onClick = {
           val t = target.toIntOrNull()
           val s = src.toIntOrNull()
@@ -221,7 +225,7 @@ internal fun LaunchIntentPage(onBack: () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
       ) { Text("测试启动") }
       message?.let {
-        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
       }
     }
 
@@ -263,6 +267,7 @@ internal fun TestPage(onBack: () -> Unit) {
       )
       Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Button(
+          shape = MaterialTheme.shapes.extraLarge,
           enabled = testDelay.toIntOrNull()?.let { it <= 300 } == true,
           onClick = {
             val delay = testDelay.toIntOrNull() ?: return@Button
@@ -281,6 +286,7 @@ internal fun TestPage(onBack: () -> Unit) {
         ) { Text("恢复默认") }
       }
       Button(
+        shape = MaterialTheme.shapes.extraLarge,
         onClick = {
           val delay = testDelay.toIntOrNull()
           if (delay == null || delay > 300) {
@@ -304,7 +310,7 @@ internal fun TestPage(onBack: () -> Unit) {
         )
       }
       message?.let {
-        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
       }
     }
   }
@@ -340,10 +346,10 @@ private fun shareApp(context: Context) {
 }
 
 private val changelog = listOf(
-  "新增 welink 快捷入口：状态页一键打开打卡、夜宵、加班打车",
-  "新增打卡次数限制：设定时间段内最多打 N 次卡，告别上下楼反复断连的重复打卡",
-  "触发参数页新增「打卡次数限制」，规则可添加/编辑/启停/删除",
-  "使用说明同步打卡次数限制；测试延迟支持直接保存",
+  "界面全新改版：7 套风格，版式、圆角、按钮与底部导航各不相同，不再只是换配色",
+  "强调色可单独选择，同一套风格可以搭配不同颜色",
+  "各页面标题与内容的间距统一",
+  "新增「赞助」：关于页可查看支付宝与微信赞助码",
 )
 
 /** 关于：版本、更新内容、GitHub、分享与开源许可。 */
@@ -354,8 +360,10 @@ internal fun AboutPage(onBack: () -> Unit, onOpenHelp: () -> Unit) {
     runCatching {
       val info = context.packageManager.getPackageInfo(context.packageName, 0)
       "版本 ${info.versionName} · Build ${info.longVersionCode}"
-    }.getOrDefault("版本 1.4.0")
+    }.getOrDefault("版本 1.5.0")
   }
+  // 正在查看的赞助码（drawable id），null 表示没打开
+  var sponsor by remember { mutableStateOf<Int?>(null) }
 
   SettingsPageScaffold(title = "关于", onBack = onBack) {
     GlassCard(Modifier.fillMaxWidth()) {
@@ -368,8 +376,9 @@ internal fun AboutPage(onBack: () -> Unit, onOpenHelp: () -> Unit) {
         Box(
           modifier = Modifier
             .size(72.dp)
-            .clip(RoundedCornerShape(22.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFFF7F4ED), Color(0xFFECE6DA)))),
+            .clip(MaterialTheme.shapes.medium)
+            // 图标自带浅色底；深色模式下垫一块白色，免得白色线条融进深底
+            .background(if (isSystemInDarkTheme()) Color(0xFFEDEAE3) else Color.Transparent),
         ) {
           Image(
             painter = painterResource(R.drawable.ic_launcher_foreground),
@@ -388,7 +397,7 @@ internal fun AboutPage(onBack: () -> Unit, onOpenHelp: () -> Unit) {
         Text(
           version,
           style = MaterialTheme.typography.labelLarge,
-          color = MaterialTheme.colorScheme.primary,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(10.dp))
         Text(
@@ -399,6 +408,7 @@ internal fun AboutPage(onBack: () -> Unit, onOpenHelp: () -> Unit) {
         )
         Spacer(Modifier.height(16.dp))
         Button(
+          shape = MaterialTheme.shapes.extraLarge,
           onClick = { openUrl(context, REPO_URL) },
           modifier = Modifier.fillMaxWidth(),
         ) {
@@ -423,13 +433,13 @@ internal fun AboutPage(onBack: () -> Unit, onOpenHelp: () -> Unit) {
     SettingsCard("更新内容") {
       Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-          "v1.4.0",
+          "v1.5.0",
           style = MaterialTheme.typography.labelLarge,
-          color = MaterialTheme.colorScheme.primary,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.weight(1f))
         Text(
-          "2026-11-29",
+          "2026-12-31",
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -478,6 +488,23 @@ internal fun AboutPage(onBack: () -> Unit, onOpenHelp: () -> Unit) {
       )
     }
 
+    SettingsCard("赞助") {
+      Text(
+        "全勤免费开源，不接广告也不收集数据。如果它帮你省下了忘打卡的罚款，可以请作者喝杯咖啡。",
+        style = MaterialTheme.typography.bodySmall,
+      )
+      Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedButton(
+          onClick = { sponsor = R.drawable.sponsor_alipay },
+          modifier = Modifier.weight(1f),
+        ) { Text("支付宝") }
+        OutlinedButton(
+          onClick = { sponsor = R.drawable.sponsor_wechat },
+          modifier = Modifier.weight(1f),
+        ) { Text("微信") }
+      }
+    }
+
     SettingsCard("隐私") {
       Text(
         "所有数据只保存在本机：不上传，不接入统计或崩溃上报。\n" +
@@ -494,6 +521,24 @@ internal fun AboutPage(onBack: () -> Unit, onOpenHelp: () -> Unit) {
       modifier = Modifier.fillMaxWidth(),
     )
   }
+
+  // 赞助码放大显示，方便另一台设备扫码
+  sponsor?.let { res ->
+    AlertDialog(
+      onDismissRequest = { sponsor = null },
+      confirmButton = {
+        TextButton(onClick = { sponsor = null }) { Text("关闭") }
+      },
+      text = {
+        Image(
+          painter = painterResource(res),
+          contentDescription = "赞助码",
+          modifier = Modifier.fillMaxWidth(),
+          contentScale = ContentScale.FillWidth,
+        )
+      },
+    )
+  }
 }
 
 @Composable
@@ -506,26 +551,17 @@ private fun AboutLink(
   Row(
     modifier = Modifier
       .fillMaxWidth()
-      .clip(RoundedCornerShape(12.dp))
       .clickable(onClick = onClick)
-      .padding(vertical = 6.dp),
+      .padding(vertical = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    Box(
-      modifier = Modifier
-        .size(36.dp)
-        .clip(RoundedCornerShape(10.dp))
-        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)),
-      contentAlignment = Alignment.Center,
-    ) {
-      Icon(
-        icon,
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.size(20.dp),
-      )
-    }
-    Spacer(Modifier.width(12.dp))
+    Icon(
+      icon,
+      contentDescription = null,
+      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.size(20.dp),
+    )
+    Spacer(Modifier.width(14.dp))
     Column(Modifier.weight(1f)) {
       Text(title, style = MaterialTheme.typography.bodyLarge)
       Text(

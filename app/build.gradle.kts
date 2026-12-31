@@ -19,8 +19,8 @@ android {
     applicationId = "com.hepburn.autodaka"
     minSdk = 29
     targetSdk = 37
-    versionCode = 10
-    versionName = "1.4.0"
+    versionCode = 11
+    versionName = "1.5.0"
     manifestPlaceholders["AMAP_KEY"] = amapKey
     manifestPlaceholders["AMAP_WEB_KEY"] = localProps.getProperty("AMAP_WEB_KEY") ?: ""
   }

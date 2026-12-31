@@ -181,6 +181,7 @@ internal fun TriggerParamsPage(onBack: () -> Unit) {
       )
       Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Button(
+          shape = MaterialTheme.shapes.extraLarge,
           onClick = {
             val d = debounce.toLongOrNull()
             val c = cooldown.toLongOrNull()
@@ -233,7 +234,7 @@ internal fun TriggerParamsPage(onBack: () -> Unit) {
         Text(
           "未设置次数限制",
           style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.primary,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
       rateLimits.forEach { rule ->
@@ -270,6 +271,7 @@ internal fun TriggerParamsPage(onBack: () -> Unit) {
         }
       }
       Button(
+        shape = MaterialTheme.shapes.extraLarge,
         onClick = {
           editingRate = null
           showRateDialog = true
@@ -306,7 +308,7 @@ internal fun TriggerParamsPage(onBack: () -> Unit) {
     }
 
     message?.let {
-      Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+      Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
   }
 
@@ -430,13 +432,13 @@ internal fun SchedulePage(onBack: () -> Unit) {
         Text(
           "未设置时间窗口：全天生效",
           style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.primary,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       } else if (enabledWindowIds.isEmpty()) {
         Text(
           "未勾选任何窗口：全天生效",
           style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.primary,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
       rules.forEach { rule ->
@@ -455,7 +457,7 @@ internal fun SchedulePage(onBack: () -> Unit) {
             Text(
               if (checked) "已启用" else "未启用",
               style = MaterialTheme.typography.bodySmall,
-              color = if (checked) MaterialTheme.colorScheme.primary
+              color = if (checked) MaterialTheme.colorScheme.onSurface
               else MaterialTheme.colorScheme.onSurfaceVariant,
             )
           }
@@ -474,6 +476,7 @@ internal fun SchedulePage(onBack: () -> Unit) {
         }
       }
       Button(
+        shape = MaterialTheme.shapes.extraLarge,
         onClick = {
           editingRule = null
           showDialog = true
@@ -501,6 +504,7 @@ internal fun SchedulePage(onBack: () -> Unit) {
         )
         Spacer(Modifier.width(12.dp))
         Button(
+          shape = MaterialTheme.shapes.extraLarge,
           onClick = {
             val v = fixedExpand.toIntOrNull()
             if (v == null || v > 20_000) {
@@ -523,7 +527,7 @@ internal fun SchedulePage(onBack: () -> Unit) {
         Text(
           "未设置固定时间",
           style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.primary,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
       fixedTimes.sortedBy { it.minuteOfDay }.forEach { ft ->
@@ -560,6 +564,7 @@ internal fun SchedulePage(onBack: () -> Unit) {
         }
       }
       Button(
+        shape = MaterialTheme.shapes.extraLarge,
         onClick = {
           editingFixed = null
           showFixedDialog = true
@@ -569,7 +574,7 @@ internal fun SchedulePage(onBack: () -> Unit) {
     }
 
     message?.let {
-      Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+      Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
   }
 

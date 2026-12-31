@@ -87,8 +87,13 @@ fun WifiScreen() {
       )
     },
   ) { topInset ->
-    Column(Modifier.fillMaxSize().padding(top = topInset)) {
-      GlassCard(Modifier.fillMaxWidth().padding(16.dp)) {
+    Column(Modifier.fillMaxSize()) {
+      // 外边距只留左右和底部：到标题栏的距离由 topInset 统一决定，各页面一致
+      GlassCard(
+        Modifier
+          .fillMaxWidth()
+          .padding(top = topInset, start = 16.dp, end = 16.dp, bottom = 16.dp),
+      ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
           Text("当前 WiFi", style = MaterialTheme.typography.titleMedium)
           Text(current, style = MaterialTheme.typography.bodyMedium)
@@ -97,6 +102,7 @@ fun WifiScreen() {
             style = MaterialTheme.typography.bodySmall,
           )
           Button(
+            shape = MaterialTheme.shapes.extraLarge,
             enabled = current != "未连接" && current !in targets,
             onClick = {
               if (current !in targets) {
@@ -115,7 +121,7 @@ fun WifiScreen() {
 
       if (targets.isEmpty()) {
         Column(
-          Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 120.dp),
+          Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, top = 24.dp),
           verticalArrangement = Arrangement.Center,
           horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -127,7 +133,7 @@ fun WifiScreen() {
           state = listState,
           modifier = Modifier.fillMaxSize(),
           contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            start = 16.dp, top = 0.dp, end = 16.dp, bottom = 120.dp
+            start = 16.dp, top = 0.dp, end = 16.dp, bottom = 16.dp
           ),
           verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

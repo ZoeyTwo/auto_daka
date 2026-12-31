@@ -17,12 +17,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /**
- * 沉浸式页面头：没有顶栏底色，大标题直接压在背景上，右侧放操作按钮。
- * 根页面用更大的字号，二级页带返回箭头。
+ * 页面头：名词做标题，直接落在底色上；下面一条细线，内容滚过来时由 [ImmersivePage] 铺实底色盖住。
+ * 根页面标题 24，二级页带返回箭头、标题 20。
  */
 @Composable
 fun ImmersiveHeader(
@@ -37,10 +36,10 @@ fun ImmersiveHeader(
       .fillMaxWidth()
       .statusBarsPadding()
       .padding(
-        start = if (onBack == null) 20.dp else 4.dp,
-        end = 10.dp,
-        top = 6.dp,
-        bottom = 6.dp,
+        start = if (onBack == null) 16.dp else 4.dp,
+        end = 8.dp,
+        top = if (onBack == null) 12.dp else 4.dp,
+        bottom = if (onBack == null) 10.dp else 4.dp,
       ),
     verticalAlignment = Alignment.CenterVertically,
   ) {
@@ -58,9 +57,9 @@ fun ImmersiveHeader(
       Text(
         text = title,
         style = if (onBack == null) {
-          MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold)
+          MaterialTheme.typography.headlineSmall
         } else {
-          MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
+          MaterialTheme.typography.titleLarge
         },
         color = MaterialTheme.colorScheme.onSurface,
       )

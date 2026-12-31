@@ -1,71 +1,51 @@
 package com.hepburn.autodaka.ui.theme
 
 import android.content.Context
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 
-/** 液态玻璃强度：只影响模糊程度与底色透明度。 */
-enum class GlassIntensity(val key: String, val label: String) {
-  LIGHT("light", "轻"),
-  STANDARD("standard", "标准"),
-  STRONG("strong", "强");
-
-  companion object {
-    fun fromKey(key: String?): GlassIntensity =
-      entries.firstOrNull { it.key == key } ?: STANDARD
-  }
-}
-
-/**
- * 纯 UI 偏好（主题、壁纸、玻璃），和打卡配置分开存。
- * 这里不缓存状态：设置页改动后通过 AppRoot 的版本号触发重新读取。
- */
+/** 纯 UI 偏好，和打卡配置分开存。设置页改动后通过 AppRoot 的版本号触发重新读取。 */
 object UiPrefs {
 
   private const val PREFS = "ui_settings"
-  const val DEFAULT_PRESET = "fog_blue"
 
   private fun prefs(context: Context) =
     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-  fun themePreset(context: Context): String {
-    val id = prefs(context).getString("theme_preset", DEFAULT_PRESET) ?: DEFAULT_PRESET
-    return if (ThemePresets.byId(id) != null) id else DEFAULT_PRESET
+  /** 界面风格：决定版式和基础色。 */
+  fun style(context: Context): Style = Style.byId(prefs(context).getString("style", null))
+
+  fun saveStyle(context: Context, style: Style) {
+    prefs(context).edit().putString("style", style.id).apply()
   }
 
-  fun saveThemePreset(context: Context, id: String) {
-    prefs(context).edit().putString("theme_preset", id).apply()
+  /**
+   * 强调色（ARGB）。没选过时返回 null，用风格自带的默认色。
+   * 旧版本把这套偏好存成 8 个「主题」的 id，这里把旧 id 换算成对应的颜色，用户原来的选择不丢。
+   */
+  fun accent(context: Context): Long? {
+    val prefs = prefs(context)
+    if (prefs.contains("accent")) return prefs.getLong("accent", 0L)
+    return LegacyAccents[prefs.getString("theme_preset", null)]
   }
 
-  fun glassEnabled(context: Context): Boolean =
-    prefs(context).getBoolean("glass_enabled", true)
-
-  fun saveGlassEnabled(context: Context, enabled: Boolean) {
-    prefs(context).edit().putBoolean("glass_enabled", enabled).apply()
+  fun saveAccent(context: Context, argb: Long) {
+    prefs(context).edit().putLong("accent", argb).apply()
   }
 
-  fun glassIntensity(context: Context): GlassIntensity =
-    GlassIntensity.fromKey(prefs(context).getString("glass_intensity", null))
-
-  fun saveGlassIntensity(context: Context, intensity: GlassIntensity) {
-    prefs(context).edit().putString("glass_intensity", intensity.key).apply()
+  fun clearAccent(context: Context) {
+    prefs(context).edit().remove("accent").apply()
   }
 
-  /** 关闭液态玻璃时卡片的底色不透明度（40%–100%），用来露出背景。 */
-  fun cardOpacity(context: Context): Float =
-    prefs(context).getInt("card_opacity", DEFAULT_CARD_OPACITY).coerceIn(40, 100) / 100f
+  private val LegacyAccents = mapOf(
+    "fog_blue" to 0xFF1F5FA8L, "celadon" to 0xFF2A7455L, "indigo" to 0xFF3F55A8L,
+    "amber" to 0xFF9A6412L, "rouge" to 0xFFA63F52L, "wisteria" to 0xFF6E4E9EL,
+    "sea_salt" to 0xFF1F7278L, "graphite" to 0xFF4A525CL,
+  )
 
-  fun saveCardOpacity(context: Context, percent: Int) {
-    prefs(context).edit().putInt("card_opacity", percent.coerceIn(40, 100)).apply()
-  }
+  /** 外观页可选的强调色：8 个旧配色的颜色，加上每套风格的默认色（去重）。 */
+  val accents: List<Long> = (LegacyAccents.values + Palettes.values.map { it.accentDefault.toArgb().toLong() })
+    .distinct()
 
-  const val DEFAULT_CARD_OPACITY = 82
-
-  fun wallpaperPath(context: Context): String? =
-    prefs(context).getString("wallpaper_path", null)
-      ?.takeIf { it.isNotBlank() && java.io.File(it).length() > 0 }
-
-  fun saveWallpaperPath(context: Context, path: String?) {
-    prefs(context).edit().apply {
-      if (path == null) remove("wallpaper_path") else putString("wallpaper_path", path)
-    }.apply()
-  }
+  fun Long.toColor(): Color = Color(this.toULong() shl 32)
 }

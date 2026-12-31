@@ -37,6 +37,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import com.hepburn.autodaka.log.LogEntry
 import com.hepburn.autodaka.log.TriggerLogStore
 import com.hepburn.autodaka.ui.theme.GlassCard
+import com.hepburn.autodaka.ui.theme.LedgerAccent
 import com.hepburn.autodaka.ui.theme.ImmersiveHeader
 import com.hepburn.autodaka.ui.theme.ImmersivePage
 import com.hepburn.autodaka.ui.theme.headerProgressForList
@@ -107,7 +108,7 @@ fun RecordsScreen() {
     ) { topInset ->
       if (entries.isEmpty()) {
         Column(
-          Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, top = topInset + 24.dp, bottom = 120.dp),
+          Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, top = topInset),
           verticalArrangement = Arrangement.Center,
           horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -119,7 +120,7 @@ fun RecordsScreen() {
           state = listState,
           modifier = Modifier.fillMaxSize(),
           contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            start = 16.dp, top = topInset + 4.dp, end = 16.dp, bottom = 120.dp
+            start = 16.dp, top = topInset, end = 16.dp, bottom = 16.dp
           ),
           verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -133,7 +134,7 @@ fun RecordsScreen() {
 @Composable
 private fun LogRow(entry: LogEntry) {
   GlassCard(Modifier.fillMaxWidth()) {
-    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
       Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
           "${dayFormat.format(Date(entry.time))} ${timeFormat.format(Date(entry.time))}",
@@ -143,13 +144,13 @@ private fun LogRow(entry: LogEntry) {
         Text(
           sourceLabel(entry.source),
           style = MaterialTheme.typography.labelMedium,
-          color = MaterialTheme.colorScheme.primary,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
       Text(
         "${entry.stage} · ${entry.result}",
         style = MaterialTheme.typography.bodyMedium,
-        color = if (entry.result == "成功") MaterialTheme.colorScheme.primary
+        color = if (entry.result == "成功") LedgerAccent
         else MaterialTheme.colorScheme.onSurface,
       )
       if (entry.detail.isNotBlank()) {

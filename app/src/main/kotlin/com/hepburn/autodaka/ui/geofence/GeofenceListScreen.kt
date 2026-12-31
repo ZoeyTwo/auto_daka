@@ -17,8 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -125,16 +123,14 @@ fun GeofenceListScreen() {
             )
           },
         ) { topInset ->
-          Column(Modifier.fillMaxSize().padding(top = topInset)) {
+          Column(Modifier.fillMaxSize()) {
             val fixedTimes = remember(hintVersion, fences) { AppSettings.fixedTimes(context) }
             val expand = remember(hintVersion, fences) { AppSettings.fixedTimeExpandMeters(context) }
-            if (fences.isNotEmpty() && fixedTimes.any { it.enabled }) {
-              FixedTimeRangeHint(expandMeters = expand, modifier = Modifier.padding(16.dp))
-            }
+            val showHint = fences.isNotEmpty() && fixedTimes.any { it.enabled }
             if (fences.isEmpty()) {
               Column(
                 modifier = Modifier.fillMaxWidth().weight(1f)
-                  .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 120.dp),
+                  .padding(start = 24.dp, end = 24.dp, top = topInset),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
               ) {
@@ -146,10 +142,14 @@ fun GeofenceListScreen() {
                 state = listState,
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                  start = 16.dp, top = 4.dp, end = 16.dp, bottom = 120.dp
+                  start = 16.dp, top = topInset, end = 16.dp, bottom = 16.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
               ) {
+                // 提示条是列表的第一项，和列表一起从 topInset 开始、一起滚动
+                if (showHint) {
+                  item { FixedTimeRangeHint(expandMeters = expand) }
+                }
                 items(fences, key = { it.id }) { fence ->
                   GlassCard(Modifier.fillMaxWidth()) {
                     androidx.compose.foundation.layout.Row(
@@ -202,7 +202,7 @@ fun GeofenceListScreen() {
           FloatingActionButton(
             onClick = { showEditor = true },
             // 让出底部悬浮胶囊的位置
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 104.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp),
           ) {
             Icon(Icons.Filled.Add, contentDescription = "新增围栏")
           }
@@ -215,12 +215,7 @@ fun GeofenceListScreen() {
 /** 围栏页的固定时间打卡范围说明（只有启用了固定时间时显示）。 */
 @Composable
 private fun FixedTimeRangeHint(expandMeters: Int, modifier: Modifier = Modifier) {
-  Card(
-    modifier = modifier.fillMaxWidth(),
-    colors = CardDefaults.cardColors(
-      containerColor = MaterialTheme.colorScheme.secondaryContainer,
-    ),
-  ) {
+  GlassCard(modifier) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
       Text("固定时间打卡，不用站在围栏里", style = MaterialTheme.typography.titleSmall)
       Text(
